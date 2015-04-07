@@ -1,32 +1,26 @@
 This page explains what the cancel message does.
 
 ### 1. How the cancel message works
-The cancel message reused the `undo` field in the `sync` table. The cancel message does exactly the same thing as the undo message except that **the cancel message does NOT cancel a cancel message**.
+The cancel message reuses the `undo` field in the `sync` table. The cancel message does exactly the same thing as the undo message except that **a cancel message CANNOT cancel a cancel message**.
 
 Here is how it works:
 
 1. **Create a cancel message**:
     1. Get the message `M` which we want to cancel. If `M` doesn't exist, we raise an exception.
     2. If `M` has been cancelled (or undone) before (whose `undo` is not 0), we raise an exception.
-    3. Create a cancel message for `M`. If `M` a message is in our own channel, a `dispersy-cancel-own` message will be created. Otherwise, a `dispersy-cancel-other` will be created.
+    3. Create a cancel message for `M`. If `M` a message created by you, a `dispersy-cancel-own` message will be created. Otherwise, a `dispersy-cancel-other` will be created, but only if we have such a permission. If not, then we raise an exception. 
 
 2. **Check an incoming cancel message**:
-    1. Make sure the message we want to cancel exists.
-    2. Check timeline.
+    1. Make sure the message we want to cancel `M` exists.
+    2. Check if `M` is created by either the same peer, or if this peer has the permission to cancel others. If not drop the message.
 
 3. **On incoming cancel messages**:
     1. Update the `undo` field in the database with the latest cancel messages.
     2. Call `cancel_callback`.
+    2. ???? Do we want to remove the message from the database ????
 
 ### 2. Scenarios
-1. **A owns channel C1. A cancels A's message(s)**: allowed.
-2. **A owns channel C1. A cancels B's message(s)**: allowed.
-3. **A owns channel C1. B has cancel permission. B cancels B's message(s)**: allowed.
-4. **A owns channel C1. B has cancel permission. B cancels A's message(s)**: allowed.
-5. **A owns channel C1. B doesn't have cancel permission. B cancels B's message(s)**: NOT allowed.
-6. **A owns channel C1. B doesn't have cancel permission. B cancels A's message(s)**: NOT allowed.
-7. **A owns channel C1. B doesn't have cancel permission. A grants B the cancel permission. B cancels B's message(s)**: allowed.
-8. **A owns channel C1. B doesn't have cancel permission. A grants B the cancel permission. B cancels A's message(s)**: allowed.
-9. **A owns channel C1. B has cancel permission. A revokes B's cancel permission. B cancels A's message(s)**: NOT allowed. BUT the problem is whether we should keep B's earlier cancel messages (before the point his permission gets revoked) or not.
-
-
+1. **A creates a message M1. A cancels M1**: allowed.
+2. **A creates a message M1. B cancels M1**: NOT allowed.
+3. **A creates a message M1. B has the cancel permission. B cancels M1**: allowed.
+4. **A creates a message M1. B has the cancel permission. B cancels M1. C revokes cancel permission of B**: allowed, peers should reset the cancelled flag and maybe fetch the message in the future.
