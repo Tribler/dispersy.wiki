@@ -6,7 +6,7 @@ The cancel message reuses the `undo` field in the `sync` table. The cancel messa
 Here is how it works:
 
 1. **Create a cancel message**:
-    1. Check the message type, if it doesn't have a cancel_callback, we raise an exception.
+    1. Check the message type, if it doesn't have a `cancel_callback`, we raise an exception.
     1. Get the message `M` which we want to cancel. If `M` doesn't exist, we raise an exception.
     2. If `M` has been cancelled (or undone) before (whose `undo` is not 0), we raise an exception.
     3. Create a cancel message for `M`. If `M` a message created by you, a `dispersy-cancel-own` message will be created. Otherwise, a `dispersy-cancel-other` will be created, but only if we have such a permission. If not, then we raise an exception. 
